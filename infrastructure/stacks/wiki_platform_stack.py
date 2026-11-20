@@ -18,11 +18,12 @@ from aws_cdk import (
 )
 from constructs import Construct
 
-from stacks.solution import SOLUTION_USER_AGENT
+from stacks.solution import SOLUTION_DESCRIPTION, SOLUTION_USER_AGENT
 
 
 class WikiPlatformStack(Stack):
     def __init__(self, scope: Construct, construct_id: str, **kwargs) -> None:
+        kwargs.setdefault("description", SOLUTION_DESCRIPTION)
         super().__init__(scope, construct_id, **kwargs)
 
         # Shared layer providing the AWS Solutions user-agent hook to the
