@@ -268,6 +268,7 @@ The skill can gather material from:
 - **OpenAlex** — 250M+ open-access works
 - **CrossRef** — DOI-registered publications and BibTeX generation
 - **Papers With Code** — GitHub implementations linked to papers
+- **Trend signals** — X, Reddit, Hacker News, Hugging Face (papers, models, datasets), lab blogs and newsletters via `search_trends.py`, cross-referenced with `rank_trends.py`
 - **Wikipedia** — background summaries and context
 - **DeepXiv** — semantic paper search with progressive reading
 - **GitHub** — repositories, code search, and README extraction

@@ -1,0 +1,34 @@
+{
+  "_note": "Starting points, not an authority list. Handles, subreddits and feeds change; prune what is dead and add what 3+ results cite. X handles are unverified until checked against the live API.",
+  "x_accounts": {
+    "llm": ["karpathy", "ylecun", "fchollet", "jeremyphoward", "natolambert", "AnthropicAI", "OpenAI", "GoogleDeepMind", "huggingface", "_akhaliq", "arankomatsuzaki", "rasbt", "simonw", "swyx", "lilianweng", "jxmnop", "tri_dao", "AIatMeta"],
+    "robotics": ["DrJimFan", "chelseabfinn", "svlevine", "pulkitology", "physical_int", "LeRobotHF", "NVIDIARobotics", "GoogleDeepMind", "1x_tech", "BostonDynamics", "UnitreeRobotics", "RemiCadene", "xiaolonw"],
+    "infra": ["vllm_project", "PyTorch", "LangChainAI", "llama_index", "modal_labs"]
+  },
+  "x_queries": {
+    "llm": ["reasoning model RL verifiable rewards", "GRPO", "test-time compute", "post-training recipe", "context engineering", "coding agent", "MCP server", "SWE-bench", "LLM-as-judge", "benchmark contamination", "quantization inference vLLM"],
+    "robotics": ["vision-language-action", "VLA", "diffusion policy", "robot foundation model", "sim-to-real", "humanoid", "teleoperation data", "LeRobot", "Isaac Lab", "world model robot", "Open X-Embodiment"]
+  },
+  "subreddits": {
+    "llm": ["MachineLearning", "LocalLLaMA", "ClaudeAI", "mlops", "LLMDevs"],
+    "robotics": ["robotics", "reinforcementlearning", "MachineLearning", "ROS"]
+  },
+  "feeds": {
+    "labs": [
+      "https://openai.com/news/rss.xml",
+      "https://deepmind.google/blog/rss.xml",
+      "https://huggingface.co/blog/feed.xml",
+      "https://developer.nvidia.com/blog/feed",
+      "https://aws.amazon.com/blogs/machine-learning/feed/",
+      "https://bair.berkeley.edu/blog/feed.xml"
+    ],
+    "newsletters": [
+      "https://simonwillison.net/atom/everything/",
+      "https://www.interconnects.ai/feed",
+      "https://www.latent.space/feed",
+      "https://importai.substack.com/feed",
+      "https://magazine.sebastianraschka.com/feed",
+      "https://lilianweng.github.io/index.xml"
+    ]
+  }
+}
