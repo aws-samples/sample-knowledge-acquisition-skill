@@ -7,6 +7,7 @@ import {
   GetCommitCommand,
   GetDifferencesCommand,
 } from '@aws-sdk/client-codecommit';
+import { S3Client, GetObjectCommand } from '@aws-sdk/client-s3';
 import {
   SSMClient,
   GetParametersByPathCommand,
@@ -20,6 +21,11 @@ const SOLUTION_USER_AGENT = process.env.USER_AGENT_STRING
 
 const codecommit = new CodeCommitClient({ customUserAgent: SOLUTION_USER_AGENT });
 const ssm = new SSMClient({ customUserAgent: SOLUTION_USER_AGENT });
+const s3 = new S3Client({ customUserAgent: SOLUTION_USER_AGENT });
+
+const DATA_BUCKET = process.env.DATA_BUCKET;
+const DATA_FILES = new Set(['graph.json', 'index.json', 'search.json']);
+const WIKI_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
 
 const DEFAULT_BRANCH = process.env.DEFAULT_BRANCH || 'main';
 
@@ -54,6 +60,28 @@ async function listWikis() {
     nextToken = res.NextToken;
   } while (nextToken);
   return response(200, params);
+}
+
+async function getData(params) {
+  if (!params.wiki) return response(400, { error: 'Missing required parameter: wiki' });
+  if (!params.file) return response(400, { error: 'Missing required parameter: file' });
+  if (!WIKI_NAME_RE.test(params.wiki) || !DATA_FILES.has(params.file)) {
+    return response(400, { error: 'Invalid wiki or file' });
+  }
+  try {
+    const res = await s3.send(new GetObjectCommand({
+      Bucket: DATA_BUCKET,
+      Key: `data/${params.wiki}/${params.file}`,
+    }));
+    return {
+      statusCode: 200,
+      headers: { 'Content-Type': 'application/json', 'Cache-Control': 'private, max-age=60' },
+      body: await res.Body.transformToString('utf-8'),
+    };
+  } catch (err) {
+    if (err.name === 'NoSuchKey') return response(404, { error: 'Data file not found' });
+    throw err;
+  }
 }
 
 async function getTree(params) {
@@ -171,6 +199,8 @@ export async function handler(event) {
     switch (path) {
       case '/api/wikis':
         return await listWikis();
+      case '/api/data':
+        return await getData(params);
       case '/api/tree':
         return await getTree(params);
       case '/api/file':

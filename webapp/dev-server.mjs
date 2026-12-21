@@ -279,10 +279,17 @@ function handleRequest(req, res) {
 
   try {
     // --- /data/{wiki}/*.json (pre-computed static data) ---
-    if (path.startsWith('/data/')) {
-      const parts = path.replace('/data/', '').split('/');
-      const wikiName = parts[0];
-      const fileName = parts[1];
+    if (path.startsWith('/data/') || path === '/api/data') {
+      let wikiName, fileName;
+      if (path === '/api/data') {
+        const q = new URL(req.url, 'http://localhost').searchParams;
+        wikiName = q.get('wiki');
+        fileName = q.get('file');
+      } else {
+        const parts = path.replace('/data/', '').split('/');
+        wikiName = parts[0];
+        fileName = parts[1];
+      }
       const wikiPath = getWikiPath(wikiName);
 
       if (!wikiPath) return json(res, 404, { error: `Wiki '${wikiName}' not found` });

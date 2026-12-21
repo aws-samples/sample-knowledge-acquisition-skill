@@ -99,7 +99,7 @@ The skill includes a complete serverless AWS infrastructure for persisting and s
 
 ```
 CloudFront (SPA + API)
-    ├── S3 (React app + /data/*.json)
+    ├── S3 (React app) + private S3 data bucket (served via JWT-protected /api/data)
     └── API Gateway (HTTP API)
             ├── wiki-reader Lambda (GET: browse wikis)
             ├── wiki-admin Lambda (POST/DELETE: manage wikis)

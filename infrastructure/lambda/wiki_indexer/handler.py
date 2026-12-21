@@ -20,12 +20,10 @@ logger.setLevel(logging.INFO)
 
 DEFAULT_BRANCH = os.environ.get("DEFAULT_BRANCH", "main")
 DATA_BUCKET = os.environ["DATA_BUCKET"]
-DISTRIBUTION_ID = os.environ["DISTRIBUTION_ID"]
 AWS_REGION = os.environ.get("AWS_REGION", "eu-west-2")
 
 codecommit = boto3.client("codecommit", region_name=AWS_REGION)
 s3 = boto3.client("s3", region_name=AWS_REGION)
-cloudfront = boto3.client("cloudfront", region_name=AWS_REGION)
 
 
 # ---------------------------------------------------------------------------
@@ -274,24 +272,9 @@ def write_to_s3(wiki_name: str, filename: str, data: dict) -> None:
         Key=key,
         Body=json.dumps(data, ensure_ascii=False, indent=None),
         ContentType="application/json",
-        CacheControl="public, max-age=60",
+        CacheControl="private, max-age=60",
     )
     logger.info(f"Wrote s3://{DATA_BUCKET}/{key}")
-
-
-def invalidate_cloudfront(wiki_name: str) -> None:
-    """Invalidate CloudFront cache for the wiki's data path."""
-    cloudfront.create_invalidation(
-        DistributionId=DISTRIBUTION_ID,
-        InvalidationBatch={
-            "Paths": {
-                "Quantity": 1,
-                "Items": [f"/data/{wiki_name}/*"],
-            },
-            "CallerReference": f"{wiki_name}-{datetime.now(timezone.utc).isoformat()}",
-        },
-    )
-    logger.info(f"CloudFront invalidation created for /data/{wiki_name}/*")
 
 
 # ---------------------------------------------------------------------------
@@ -371,7 +354,6 @@ def handler(event, context):
     write_to_s3(wiki_name, "search.json", search)
 
     # 8. Invalidate CloudFront
-    invalidate_cloudfront(wiki_name)
 
     summary = {
         "wiki_name": wiki_name,

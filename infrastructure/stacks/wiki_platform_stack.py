@@ -99,6 +99,20 @@ class WikiPlatformStack(Stack):
             server_access_logs_bucket=ui_log_bucket,
         )
 
+        # 5b. Private data bucket (graph/index/search artifacts). Not reachable
+        # through CloudFront; served only via the JWT-protected /api/data route.
+        data_bucket = s3.Bucket(
+            self,
+            "WikiDataBucket",
+            block_public_access=s3.BlockPublicAccess.BLOCK_ALL,
+            encryption=s3.BucketEncryption.S3_MANAGED,
+            enforce_ssl=True,
+            removal_policy=RemovalPolicy.DESTROY,
+            auto_delete_objects=True,
+            server_access_logs_bucket=ui_log_bucket,
+            server_access_logs_prefix="data-bucket/",
+        )
+
         # 6. Lambda: wiki-reader (Node.js 20)
         wiki_reader_fn = _lambda.Function(
             self,
@@ -111,8 +125,16 @@ class WikiPlatformStack(Stack):
             timeout=Duration.seconds(15),
             environment={
                 "DEFAULT_BRANCH": "main",
+                "DATA_BUCKET": data_bucket.bucket_name,
                 "USER_AGENT_STRING": SOLUTION_USER_AGENT,
             },
+        )
+
+        wiki_reader_fn.add_to_role_policy(
+            iam.PolicyStatement(
+                actions=["s3:GetObject"],
+                resources=[f"{data_bucket.bucket_arn}/data/*"],
+            )
         )
 
         wiki_reader_fn.add_to_role_policy(
@@ -151,6 +173,7 @@ class WikiPlatformStack(Stack):
             environment={
                 "DEFAULT_BRANCH": "main",
                 "SNS_TOPIC_ARN": wiki_changes_topic.topic_arn,
+                "DATA_BUCKET": data_bucket.bucket_name,
                 "USER_AGENT_STRING": SOLUTION_USER_AGENT,
             },
         )
@@ -180,8 +203,11 @@ class WikiPlatformStack(Stack):
 
         wiki_admin_fn.add_to_role_policy(
             iam.PolicyStatement(
-                actions=["s3:DeleteObject"],
-                resources=[f"{ui_bucket.bucket_arn}/data/*"],
+                actions=["s3:ListBucket", "s3:DeleteObject"],
+                resources=[
+                    data_bucket.bucket_arn,
+                    f"{data_bucket.bucket_arn}/data/*",
+                ],
             )
         )
 
@@ -198,7 +224,7 @@ class WikiPlatformStack(Stack):
             layers=[solution_user_agent_layer],
             environment={
                 "DEFAULT_BRANCH": "main",
-                "DATA_BUCKET": ui_bucket.bucket_name,
+                "DATA_BUCKET": data_bucket.bucket_name,
                 "USER_AGENT_STRING": SOLUTION_USER_AGENT,
             },
         )
@@ -219,14 +245,7 @@ class WikiPlatformStack(Stack):
         wiki_indexer_fn.add_to_role_policy(
             iam.PolicyStatement(
                 actions=["s3:PutObject"],
-                resources=[f"{ui_bucket.bucket_arn}/data/*"],
-            )
-        )
-
-        wiki_indexer_fn.add_to_role_policy(
-            iam.PolicyStatement(
-                actions=["cloudfront:CreateInvalidation"],
-                resources=["*"],
+                resources=[f"{data_bucket.bucket_arn}/data/*"],
             )
         )
 
@@ -260,11 +279,12 @@ class WikiPlatformStack(Stack):
         )
 
         # Routes
-        # GET /api/{proxy+} → wiki-reader (no authorizer specified = open, but typically JWT)
+        # GET /api/{proxy+} → wiki-reader (Cognito JWT required)
         http_api.add_routes(
             path="/api/{proxy+}",
             methods=[apigwv2.HttpMethod.GET],
             integration=reader_integration,
+            authorizer=jwt_authorizer,
         )
 
         # POST /api/wikis → wiki-admin (IAM authorizer — JWT+IAM means IAM layer)
@@ -330,9 +350,6 @@ class WikiPlatformStack(Stack):
             minimum_protocol_version=cloudfront.SecurityPolicyProtocol.TLS_V1_2_2021,
             log_bucket=cloudfront_log_bucket,
         )
-
-        # Set DISTRIBUTION_ID env on wiki-indexer now that distribution is created
-        wiki_indexer_fn.add_environment("DISTRIBUTION_ID", distribution.distribution_id)
 
         # 11. EventBridge Rule
         codecommit_rule = events.Rule(

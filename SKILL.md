@@ -559,9 +559,9 @@ aws sns subscribe \
 ### Pre-Computed Data (Static, No Lambda Cost)
 
 On every push to a wiki, the `wiki-indexer` Lambda builds:
-- `/data/{wiki}/graph.json` — knowledge graph (nodes + edges) for visualization
-- `/data/{wiki}/index.json` — slug → file path map for wikilink resolution
-- `/data/{wiki}/search.json` — full-text search corpus for client-side search
+- `/api/data?wiki={wiki}&file=graph.json` — knowledge graph (nodes + edges) for visualization
+- `/api/data?wiki={wiki}&file=index.json` — slug → file path map for wikilink resolution
+- `/api/data?wiki={wiki}&file=search.json` — full-text search corpus for client-side search
 
 These are served as static files from CloudFront.
 
